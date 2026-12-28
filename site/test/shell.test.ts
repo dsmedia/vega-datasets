@@ -94,7 +94,7 @@ test('every token the stylesheet and scripts use is defined', () => {
     const text = readFileSync(file, 'utf8');
     for (const m of text.matchAll(/[tT]oken\("(--[\w-]+)"\)/g)) used.add(m[1]!);
   }
-  // Set on the chart's box by the page, not in the stylesheet.
+  // Set on the dataset page's Explore chart box, not in the stylesheet.
   for (const name of ['--chart-h', '--chart-h-phone']) used.delete(name);
   expect(used.size).toBeGreaterThan(20);
   expect([...used].filter((name) => !defined.has(name))).toEqual([]);

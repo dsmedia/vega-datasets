@@ -1,4 +1,4 @@
-"""Offline tests for the Field Guide catalog builder (scripts/build_site_catalog.py)."""
+"""Offline tests for the website catalog builder (scripts/build_site_catalog.py)."""
 
 from __future__ import annotations
 
@@ -65,12 +65,16 @@ def test_example_slug() -> None:
 def test_thumbnail_urls_follow_the_registry_commit() -> None:
     vl = "https://cdn.jsdelivr.net/gh/vega/vega-lite@abc123/examples/specs/bar.vl.json"
     assert thumbnail_urls("vega-lite", "bar", vl) == [
-        "https://cdn.jsdelivr.net/gh/vega/vega-lite@abc123/examples/compiled/bar.png"
+        "https://raw.githubusercontent.com/vega/vega-lite/abc123/examples/compiled/bar.png"
     ]
     vg = "https://cdn.jsdelivr.net/gh/vega/vega@def456/docs/examples/bar-chart.vg.json"
     assert thumbnail_urls("vega", "bar-chart", vg) == [
-        "https://cdn.jsdelivr.net/gh/vega/vega@def456/docs/examples/img/bar-chart.png"
+        "https://raw.githubusercontent.com/vega/vega/def456/docs/examples/img/bar-chart.png"
     ]
+    raw_vg = "https://raw.githubusercontent.com/vega/vega/def456/docs/examples/bar-chart.vg.json"
+    assert thumbnail_urls("vega", "bar-chart", raw_vg) == thumbnail_urls(
+        "vega", "bar-chart", vg
+    )
     py = "https://cdn.jsdelivr.net/gh/vega/altair@0a1b2c/tests/examples_arguments_syntax/x.py"
     assert thumbnail_urls("altair", "x", py) == [
         "https://altair-viz.github.io/_static/x-thumb.png",
@@ -206,7 +210,7 @@ def test_readme_markdown() -> None:
         "# Vega Datasets",
         "[![npm](https://img.shields.io/npm/v/vega-datasets.svg)](https://npmjs.com)",
         "Intro with [cars](datapackage.md#carsjson) and [rules](CONTRIBUTING.md).",
-        "Browse the [Field Guide](https://vega.github.io/vega-datasets/).",
+        "Browse the [dataset catalog](https://vega.github.io/vega-datasets/).",
         "> [!IMPORTANT]",
         "> **Licensing**: see [the metadata](datapackage.md).",
         "Unknown anchor: [x](datapackage.md#nopejson), external [y](https://x.org/a.md).",
@@ -217,7 +221,7 @@ def test_readme_markdown() -> None:
     out = readme_markdown("\n".join(lines), {"cars.json": "cars"})
     assert out.splitlines() == [
         "Intro with [cars](datasets/cars/) and [rules](https://github.com/vega/vega-datasets/blob/main/CONTRIBUTING.md).",
-        "Browse the [Field Guide](./).",
+        "Browse the [dataset catalog](./).",
         "> **Licensing**: see [the metadata](https://github.com/vega/vega-datasets/blob/main/datapackage.md).",
         "Unknown anchor: [x](https://github.com/vega/vega-datasets/blob/main/datapackage.md#nopejson), external [y](https://x.org/a.md).",
         "```js",
@@ -408,7 +412,7 @@ def test_profile_counts_documented_missing_values() -> None:
     assert (p["missing"], p["distinct"]) == (2, 2)
     # Typed columns (Parquet, Arrow) keep their type.
     typed = pl.Series("t", [1, -1, 5], dtype=pl.Int64)
-    assert profile_field(typed, "integer", ["-1"])["min"] == 1.0
+    assert profile_field(typed, "integer", ["-1"])["min"] == 1
 
 
 def test_field_missing_values_replace_the_schema_list_not_extend_it(

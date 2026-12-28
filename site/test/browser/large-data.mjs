@@ -9,28 +9,21 @@
 // server (site/scripts/serve.mjs) and stops it when it is done.
 import { spawn } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { launchBrowser } from './browser.mjs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const { values: args } = parseArgs({ options: { port: { type: 'string', default: '8123' } } });
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '..', '..', '..');
 const base = `http://localhost:${args.port}/vega-datasets/`;
-const chrome = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-
-async function loadPuppeteer() {
-  const where = process.env.PUPPETEER_CORE;
-  if (where) return (await import(pathToFileURL(createRequire(path.join(where, 'index.js')).resolve('puppeteer-core')).href)).default;
-  return (await import('puppeteer-core')).default;
-}
 
 /** Start the preview server and resolve once it listens. */
 function serve() {
   const child = spawn(process.execPath, [path.join(repo, 'site', 'scripts', 'serve.mjs'), '--port', args.port], { stdio: ['ignore', 'pipe', 'inherit'] });
   return new Promise((resolve, reject) => {
-    child.stdout.on('data', (b) => { if (String(b).includes('Field Guide at')) resolve(child); });
+    child.stdout.on('data', (b) => { if (String(b).includes('Vega Datasets at')) resolve(child); });
     child.on('exit', (code) => reject(new Error(`The preview server exited (${code})`)));
   });
 }
@@ -125,8 +118,7 @@ async function exploreHeights(page) {
 }
 
 const server = await serve();
-const puppeteer = await loadPuppeteer();
-const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
+const browser = await launchBrowser();
 try {
   // A phone (touch, coarse pointer): nothing heavy loads before a click.
   for (const name of ['flights_200k_json', 'flights_20k', 'zipcodes', 'us_10m']) {

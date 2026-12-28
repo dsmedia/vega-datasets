@@ -83,7 +83,7 @@ describe('the checklist', () => {
     expect(completeness({ ...image, title: undefined, licenses: [{ name: 'notspecified' }] }).gaps).toBe(2);
   });
 
-  test('a table without a declared schema (fields read from the data) has no field items (Codex round 1, #3)', () => {
+  test('a table without a declared schema (fields read from the data) has no field items', () => {
     const inferred: Dataset = { ...full(), fieldsInferred: true, fields: full().fields.map((f) => ({ ...f, description: null })) };
     expect(completeness(inferred).fields).toBeNull();
     expect(completeness(inferred).gaps).toBe(0);
@@ -154,14 +154,14 @@ describe("a dataset's entry in the metadata TOML", () => {
     expect([...resourceLines(TOML)]).toEqual([['a.csv', 4], ['b.json', 10], ['c.png', 17]]);
   });
 
-  test('only the plain header form counts; any other spelling that could name resources means no anchors (Codex round 3, #1)', () => {
+  test('only the plain header form counts; any other spelling that could name resources means no anchors', () => {
     expect(isResourcesHeader('[[resources]]')).toBe(true);
     expect(isResourcesHeader('  [[ resources ]]   # Path: a.csv')).toBe(true);
     expect(isResourcesHeader('[[resources.sources]]')).toBe(false);
     expect(isResourcesHeader('[["resources"]]')).toBe(false);
-    // Codex's case: a quoted nested-array value and an escaped header, counts still equal (2 and 2).
-    const codex = ['[[resources]]', 'path = "a.csv"', 'tags = [', '[["resources"]]', ']', '[["\\u0072esources"]]', 'path = "b.csv"'].join('\n');
-    expect(resourceLines(codex)).toEqual(new Map());
+    // A quoted nested-array value and an escaped header, counts still equal (2 and 2).
+    const nestedHeaders = ['[[resources]]', 'path = "a.csv"', 'tags = [', '[["resources"]]', ']', '[["\\u0072esources"]]', 'path = "b.csv"'].join('\n');
+    expect(resourceLines(nestedHeaders)).toEqual(new Map());
     const plain = (header: string) => ['[[resources]]', 'path = "a.csv"', header, 'path = "b.csv"'].join('\n');
     expect(resourceLines(plain('[[resources]]'))).toEqual(new Map([['a.csv', 1], ['b.csv', 3]]));
     for (const header of ['[["resources"]]', "[[ 'resources' ]]", '[["\\u0072esources"]]', '[["resources".x]]', '[[resources . "x"]]']) {
@@ -171,12 +171,12 @@ describe("a dataset's entry in the metadata TOML", () => {
     expect(resourceLines(plain('[[resources.sources]]\ntitle = "s"\n[[resources]]'))).toEqual(new Map([['a.csv', 1], ['b.csv', 5]]));
   });
 
-  test('paths in any TOML string form (Codex round 2, #3)', () => {
+  test('paths in any TOML string form', () => {
     const toml = ['[[resources]] # Path: x.csv', 'path = """a.csv"""', "[[resources]]", "path = '''b.csv'''", '[[resources]] # Path: b.csv', 'path = "c\\u002ecsv"'].join('\n');
     expect(Object.fromEntries(resourceLines(toml))).toEqual({ 'a.csv': 1, 'b.csv': 3, 'c.csv': 5 });
   });
 
-  test('array continuation lines that start with "[" are values (Codex round 2, #4)', () => {
+  test('array continuation lines that start with "[" are values', () => {
     const toml = [
       '[[resources]]',
       'schema = { fields = [{ name = "v", type = "array", constraints = { enum = [ [1, 2], [3] ] } }] }',
@@ -200,7 +200,7 @@ describe("a dataset's entry in the metadata TOML", () => {
     expect(resourceLines('[[resources]]\npath = "a.csv"\n[[resources]\n')).toEqual(new Map());
   });
 
-  test('header-like text inside strings is not a header (Codex round 1, #2)', () => {
+  test('header-like text inside strings is not a header', () => {
     const toml = [
       '[[resources]] # Path: a.csv', // 1
       'path = "a.csv"',
@@ -238,7 +238,7 @@ describe("a dataset's entry in the metadata TOML", () => {
     expect(entryUrl(file, lines, 'missing.csv')).toBe(file);
   });
 
-  test("the build test's anchor check never parses a suffix (Codex round 3, #3)", () => {
+  test("the build test's anchor check never parses a suffix", () => {
     const real = readFileSync(path.join(REPO, ADDITIONS_FILE), 'utf8');
     // Valid as a whole, though its suffix from the first resource isn't: the later
     // [[contributors]] would then redefine [contributors.details].
@@ -261,7 +261,7 @@ describe("a dataset's entry in the metadata TOML", () => {
     for (const d of loadCatalog().datasets) {
       const n = lines.get(d.file);
       expect(n, d.file).toBeDefined();
-      // As the module recognizes headers (Codex round 3, #2: `[[ resources ]]` is fine too).
+      // As the module recognizes headers (`[[ resources ]]` is fine too).
       expect(isResourcesHeader(text[n! - 1]!), d.file).toBe(true);
     }
   });
@@ -310,6 +310,6 @@ function totalsAddUp(datasets: Dataset[]) {
 test('the live catalog: every dataset is judged, and the totals add up', () => {
   const c = loadCatalog();
   totalsAddUp(c.datasets);
-  // As they would if a table lost its schema (Codex round 2, #2).
+  // As they would if a table lost its schema.
   totalsAddUp(c.datasets.map((d) => (d.name === 'cars' ? { ...d, fieldsInferred: true as const } : d)));
 });

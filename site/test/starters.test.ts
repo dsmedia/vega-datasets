@@ -5,7 +5,7 @@ import * as vega from 'vega';
 import { compile, type TopLevelSpec } from 'vega-lite';
 import { describe, expect, test } from 'vitest';
 import type { Dataset } from '../src/lib/catalog';
-import { starterEditorUrl, starterSpec } from '../src/lib/starter';
+import { editorUrl, starterSpec } from '../src/lib/starter';
 import { loadCatalog, readDataUrl } from './catalog';
 
 const catalog = loadCatalog();
@@ -70,8 +70,8 @@ describe.each(withStarter.map((d) => [d.name, d] as const))('%s', (_name, d) => 
   }, 60_000); // flights_200k_json draws 200,000 points; the default 5 s is too tight on a busy CPU.
 
   test('the Editor link decodes to the same spec', () => {
-    const url = starterEditorUrl(d);
-    const encoded = url?.split('#/url/vega-lite/')[1];
+    const url = editorUrl(starterSpec(d)!);
+    const encoded = url.split('#/url/vega-lite/')[1];
     expect(encoded).toBeTruthy();
     expect(JSON.parse(LZString.decompressFromEncodedURIComponent(encoded!)!)).toEqual(starterSpec(d));
   });

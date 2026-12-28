@@ -6,20 +6,14 @@
 // PUPPETEER_CORE and CHROME_PATH follow the other browser checks in this directory.
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { launchBrowser } from './browser.mjs';
 import { parseArgs } from 'node:util';
 
 const { values: args } = parseArgs({ options: {
   base: { type: 'string', default: 'http://127.0.0.1:8000/vega-datasets/' },
   measure: { type: 'boolean', default: false }, output: { type: 'string' },
 } });
-const where = process.env.PUPPETEER_CORE;
-const puppeteer = (await import(where
-  ? pathToFileURL(createRequire(path.join(where, 'index.js')).resolve('puppeteer-core')).href
-  : 'puppeteer-core')).default;
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+const browser = await launchBrowser();
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const frames = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 const results = { base: args.base, chrome: await browser.version(), checks: [], home: [], cars: [] };

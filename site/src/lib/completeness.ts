@@ -1,5 +1,5 @@
 /**
- * How fully a dataset is described (DECISIONS D6, METADATA-TODO.md "Fully described"),
+ * How fully a dataset is described,
  * shared by the dataset page (a quiet "Add" beside each undescribed field, one footer line)
  * and the status page for contributors (every dataset against the checklist).
  *
@@ -64,7 +64,7 @@ export function completeness(d: Dataset): Completeness {
   const has: Record<Check, boolean> = {
     title: filled(d.title),
     description: filled(d.description),
-    // A source counts when one is recorded (METADATA-TODO's baseline); the status page
+    // A source counts when one is recorded; the status page
     // notes sources recorded without a link.
     source: d.sources.some((s) => filled(s.title) || filled(s.path)),
     license: licenseFamily(d) !== "Not specified",
