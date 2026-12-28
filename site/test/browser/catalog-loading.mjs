@@ -1,18 +1,16 @@
 // Compare two built revisions served with the same compression and caching policy.
-// Run without concurrent builds/tests. These are lab timings, not field INP or a
-// Lighthouse score. --baseline URL --base URL [--output report.json] [--runs 5]
-// PUPPETEER_CORE / CHROME_PATH work as in the other browser checks.
-import {createRequire} from 'node:module';
-import path from 'node:path';
-import {pathToFileURL} from 'node:url';
+// For prerequisites, see browser.mjs. Start each build's preview on a different port,
+// then run in a separate terminal:
+//   node site/test/browser/catalog-loading.mjs --baseline URL --base URL [--output report.json] [--runs 5]
+// Stop other builds and tests while measuring. These are lab timings, not field INP
+// or Lighthouse scores. First-activation timings are measured by chart-interactions.mjs.
+import { launchBrowser } from './browser.mjs';
 import {parseArgs} from 'node:util';
 import {writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const {values:args}=parseArgs({options:{baseline:{type:'string'},base:{type:'string'},output:{type:'string'},runs:{type:'string',default:'5'}}});
 if(!args.baseline || !args.base) throw new Error('Provide --baseline and --base URLs');
-const where=process.env.PUPPETEER_CORE;
-const puppeteer=(await import(where?pathToFileURL(createRequire(path.join(where,'index.js')).resolve('puppeteer-core')).href:'puppeteer-core')).default;
-const browser = await puppeteer.launch({executablePath:process.env.CHROME_PATH??'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+const browser = await launchBrowser();
 const results={chrome:await browser.version(),conditions:{cpu:4,downloadBytesPerSecond:209715.2,uploadBytesPerSecond:96000,latencyMs:150,cache:false,viewportHeight:900,deviceScaleFactor:1,kind:'local gzip server, alternating builds, lab measurements'},runs:[]};
 try {
  for(const width of [390,800]) for(let run=1;run<=Number(args.runs);run++) for(const name of (run%2?['baseline','candidate']:['candidate','baseline'])) {

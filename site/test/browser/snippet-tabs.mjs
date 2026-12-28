@@ -10,28 +10,21 @@
 // installed here) and CHROME_PATH (the Chrome executable). The script starts the preview
 // server (site/scripts/serve.mjs) and stops it when it is done.
 import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
+import { launchBrowser } from './browser.mjs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const { values: args } = parseArgs({ options: { port: { type: 'string', default: '8127' } } });
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '..', '..', '..');
 const base = `http://localhost:${args.port}/vega-datasets/`;
-const chrome = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-
-async function loadPuppeteer() {
-  const where = process.env.PUPPETEER_CORE;
-  if (where) return (await import(pathToFileURL(createRequire(path.join(where, 'index.js')).resolve('puppeteer-core')).href)).default;
-  return (await import('puppeteer-core')).default;
-}
 
 /** Start the preview server and resolve once it listens. */
 function serve() {
   const child = spawn(process.execPath, [path.join(repo, 'site', 'scripts', 'serve.mjs'), '--port', args.port], { stdio: ['ignore', 'pipe', 'inherit'] });
   return new Promise((resolve, reject) => {
-    child.stdout.on('data', (b) => { if (String(b).includes('Field Guide at')) resolve(child); });
+    child.stdout.on('data', (b) => { if (String(b).includes('Vega Datasets at')) resolve(child); });
     child.on('exit', (code) => reject(new Error(`The preview server exited (${code})`)));
   });
 }
@@ -49,9 +42,8 @@ function measure(i) {
   return { box: Math.round(box.getBoundingClientRect().height), below: Math.round(below.getBoundingClientRect().top + scrollY) };
 }
 
-const puppeteer = await loadPuppeteer();
 const server = await serve();
-const browser = await puppeteer.launch({ executablePath: chrome, headless: true });
+const browser = await launchBrowser();
 const results = [];
 function check(name, ok, detail) {
   results.push(ok);

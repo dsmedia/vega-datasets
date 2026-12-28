@@ -90,7 +90,7 @@ test('the sitemap lists every page', () => {
   expect(xml).toContain('<loc>https://vega.github.io/vega-datasets/metadata/</loc>');
 });
 
-describe('metadata gaps (DECISIONS D6)', () => {
+describe('metadata gaps', () => {
   // Edit links go to the repository the build was told about (site.yml sets SITE_REPO for the
   // whole job, so this test sees what the build saw); vega/vega-datasets by default.
   const FILE = `${siteRepo(process.env)}/blob/main/_data/datapackage_additions.toml`;

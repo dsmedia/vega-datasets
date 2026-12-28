@@ -27,7 +27,7 @@ import {
   usageCount,
   usageTitle,
 } from '../src/lib/home-model';
-import { loadCatalog, REPO } from './catalog';
+import { exampleCount, loadCatalog, REPO } from './catalog';
 
 const catalog = loadCatalog();
 const counts = homeCounts(catalog);
@@ -97,10 +97,11 @@ describe('the card list', () => {
 
   test('the chart brush keeps datasets inside it, in either drag direction', () => {
     const cars = catalog.dataset('cars')!;
-    const around = { bytes: [cars.bytes! * 1.1, cars.bytes! * 0.9] as [number, number], examples: [60, 40] as [number, number] };
+    const uses = exampleCount(catalog, 'cars');
+    const around = { bytes: [cars.bytes! * 1.1, cars.bytes! * 0.9] as [number, number], examples: [uses + 1, uses - 1] as [number, number] };
     const list = listDatasets(catalog, { ...NO_FILTERS, brush: around }).map((d) => d.name);
     expect(list).toContain('cars');
-    expect(list.every((name) => catalog.dataset(name)!.usedBy.length >= 40)).toBe(true);
+    expect(list.every((name) => Math.abs(exampleCount(catalog, name) - uses) <= 1)).toBe(true);
   });
 });
 
@@ -203,7 +204,7 @@ describe('the catalog chart', () => {
       expect(svg.match(/<path [^>]*class="[^"]*"|<path\b/g)?.length ?? 0).toBeGreaterThan(rows.length);
       expect(svg).not.toMatch(/NaN|undefined/);
       expect(svg.includes('role-legend')).toBe('legend' in o && o.legend === true);
-      expect(svg).toContain('cars: JSON, 100 KB, Gallery examples: 52');
+      expect(svg).toContain(`cars: JSON, 100 KB, Gallery examples: ${exampleCount(catalog, 'cars')}`);
       expect(svg).toContain('(square root scale)');
       expect(svg).toContain('10 MB');
       // Counts remain in data units: the native scale spaces a quarter of the domain halfway up.
@@ -309,7 +310,8 @@ describe('the catalog chart', () => {
   });
 
   test('standalone charts restore gallery counts, the legend and native brush without page controls', async () => {
-    const initialBrush = { bytes: [50_000, 150_000] as [number, number], examples: [5, 7] as [number, number] };
+    const uses = exampleCount(catalog, 'cars', ['vega']);
+    const initialBrush = { bytes: [50_000, 150_000] as [number, number], examples: [uses - 1, uses + 1] as [number, number] };
     const compiled = compile({ ...catalogSpec(rows, { ...options, galleries: ['vega'], initialBrush, legend: true }), width: 800 } as TopLevelSpec).spec;
     const view = new vega.View(vega.parse(compiled), { renderer: 'none' });
     try {
@@ -321,7 +323,7 @@ describe('the catalog chart', () => {
       expect(brush.examples[1]).toBeCloseTo(initialBrush.examples[1]);
       await view.signal('matched', ['cars']).runAsync();
       expect(toBrush(view.signal('brush'))).toEqual(brush);
-      expect(await view.toSVG()).toContain('cars: JSON, 100 KB, Vega examples: 6');
+      expect(await view.toSVG()).toContain(`cars: JSON, 100 KB, Vega examples: ${uses}`);
       const svg = await view.toSVG();
       expect(svg).toContain('role-legend');
       expect(svg).toContain('(square root scale)');
@@ -331,7 +333,8 @@ describe('the catalog chart', () => {
 
   test('brush filtering uses the selected galleries count, not the lifetime total', () => {
     const cars = catalog.dataset('cars')!;
-    const filters = { ...NO_FILTERS, galleries: new Set<Gallery>(['vega']), brush: { bytes: [cars.bytes! - 1, cars.bytes! + 1] as [number, number], examples: [5, 7] as [number, number] } };
+    const uses = exampleCount(catalog, 'cars', ['vega']);
+    const filters = { ...NO_FILTERS, galleries: new Set<Gallery>(['vega']), brush: { bytes: [cars.bytes! - 1, cars.bytes! + 1] as [number, number], examples: [uses - 1, uses + 1] as [number, number] } };
     expect(listDatasets(catalog, filters).map((d) => d.name)).toContain('cars');
     expect(listDatasets(catalog, { ...filters, galleries: new Set() }).map((d) => d.name)).not.toContain('cars');
   });

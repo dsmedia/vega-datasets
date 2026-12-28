@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { homeIndex } from '../src/lib/home-model';
-import { loadCatalog, REPO } from './catalog';
+import { exampleCount, loadCatalog, REPO } from './catalog';
 
 const catalog = loadCatalog();
 // jsdom can't navigate, and its location can't be spied on: the script gets this one instead.
@@ -131,7 +131,7 @@ test('gallery selection keeps card counts, ranking, chart parameters and brush s
   document.querySelector<HTMLButtonElement>('[data-gallery="vega"]')!.click();
   await settle();
   expect(mounted.setGalleries).toHaveBeenLastCalledWith(['vega']);
-  expect(card('cars').querySelector('[data-usage-count]')!.textContent).toBe('6');
+  expect(card('cars').querySelector('[data-usage-count]')!.textContent).toBe(String(exampleCount(catalog, 'cars', ['vega'])));
   expect(card('cars').querySelector<HTMLElement>('[data-usage-gallery="altair"]')!.hidden).toBe(true);
   expect(document.querySelector('[data-usage-scope]')!.textContent).toBe('Vega examples');
   expect(document.querySelector('.status')!.textContent).toBe('Most used first  ·  Clear');
@@ -146,13 +146,13 @@ test('gallery selection keeps card counts, ranking, chart parameters and brush s
   await settle();
   expect(shown().length).toBeGreaterThan(0);
   expect(mounted.setGalleries).toHaveBeenLastCalledWith(['vega', 'altair']);
-  expect(card('cars').querySelector('[data-usage-count]')!.textContent).toBe('25');
+  expect(card('cars').querySelector('[data-usage-count]')!.textContent).toBe(String(exampleCount(catalog, 'cars', ['vega', 'altair'])));
   expect(document.querySelector('.status')!.textContent).not.toContain('filtered by chart');
 
   document.querySelector<HTMLButtonElement>('.status button')!.click();
   await settle();
   expect(mounted.setGalleries).toHaveBeenLastCalledWith([]);
-  expect(card('cars').querySelector('[data-usage-count]')!.textContent).toBe('52');
+  expect(card('cars').querySelector('[data-usage-count]')!.textContent).toBe(String(exampleCount(catalog, 'cars')));
   expect(card('cars').querySelector<HTMLElement>('[data-usage-gallery="altair"]')!.hidden).toBe(false);
 });
 
@@ -168,7 +168,7 @@ test('zero-use datasets stay visible, searchable and expanded when changing the 
   document.querySelector<HTMLButtonElement>('[data-gallery="vega-lite"]')!.click();
   await settle();
   expect(shown()).toHaveLength(catalog.datasets.length);
-  expect(card('cars').querySelector('[data-usage-count]')!.textContent).toBe('33');
+  expect(card('cars').querySelector('[data-usage-count]')!.textContent).toBe(String(exampleCount(catalog, 'cars', ['vega', 'vega-lite'])));
 
   const search = document.querySelector<HTMLInputElement>('#home-q')!;
   search.value = 'birdstrikes';

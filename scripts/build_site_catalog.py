@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --group site
 """
-Build the Field Guide's catalog (``site/generated``) and thumbnails (``site/public/thumbs``).
+Build the website's catalog (``site/generated``) and thumbnails (``site/public/thumbs``).
 
 Everything describing the data comes from this checkout, so the site always
 matches the commit it was built from:
@@ -117,13 +117,18 @@ def thumbnail_urls(gallery: Gallery, slug: str, spec_url: str) -> list[str]:
     Candidate thumbnail URLs, in the order to try them.
 
     Vega and Vega-Lite keep thumbnails in their repositories, so they come from
-    the same commit as the registry's ``spec_url``. Altair only publishes them
-    on its docs site: a PNG per example, except a few drawn as SVG.
+    the same commit as the registry's ``spec_url``. Read the raw GitHub files:
+    jsDelivr can cache burst-related 403s, as generate_gallery_examples.py also
+    documents. Altair only publishes them on its docs site: a PNG per example,
+    except a few drawn as SVG.
     """
     if gallery == "altair":
         base = f"https://altair-viz.github.io/_static/{slug}-thumb"
         return [f"{base}.png", f"{base}.svg"]
     repo = spec_url.split("/examples/", 1)[0].rsplit("/docs", 1)[0]
+    repo = repo.replace(
+        "https://cdn.jsdelivr.net/gh/", "https://raw.githubusercontent.com/", 1
+    ).replace("@", "/", 1)
     folder = "docs/examples/img" if gallery == "vega" else "examples/compiled"
     return [f"{repo}/{folder}/{slug}.png"]
 
@@ -258,7 +263,7 @@ def read_table(
             separator="\t" if fmt == "tsv" else ",",
             infer_schema=False,
             truncate_ragged_lines=True,
-            missing_utf8_is_empty_string=keep_empty,
+            empty_string_is_null=not keep_empty,
         )
     if fmt == "parquet":
         return pl.read_parquet(path)
@@ -346,7 +351,7 @@ def profile_field(
     s: pl.Series, field_type: str, markers: list[str] | None = None
 ) -> dict[str, Any]:
     """
-    Summarize one column for the Field Guide.
+    Summarize one column for the website.
 
     Numbers and dates get range and a histogram; everything else (strings,
     booleans, lists) gets its most common values. Nulls count as missing, and
@@ -672,7 +677,7 @@ def build(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Build the Field Guide's catalog and thumbnails."
+        description="Build the website's catalog and thumbnails."
     )
     parser.add_argument(
         "--out", type=Path, default=DEFAULT_OUT, help="where catalog.json goes"

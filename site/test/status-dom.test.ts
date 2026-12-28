@@ -33,7 +33,7 @@ test('rows, most gaps first, each with a namespaced id (ds-<name>)', async () =>
   const doc = await render();
   const rows = [...doc.querySelectorAll('tbody tr')];
   // fixture: 6 undescribed fields; image: title, source, license; complete: none.
-  // Namespaced (Codex round 2, #5): a dataset named "page" must not share the layout's main#page.
+  // Namespaced: a dataset named "page" must not share the layout's main#page.
   expect(rows.map((r) => r.id)).toEqual(['ds-fixture', 'ds-image', 'ds-complete']);
   expect(rows.map((r) => text(r.querySelector('.st-num')))).toEqual(['6', '3', '0']);
 });

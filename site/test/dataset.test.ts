@@ -30,7 +30,6 @@ const catalog = loadCatalog();
 const ds = (name: string) => catalog.dataset(name)!;
 
 
-const snippetNames = (name: string) => useSnippets(ds(name)).map((s) => s.name);
 
 /**
  * Vega-Lite 6.4.3 warns this for a fit autosize with a step-sized height even when the fit
@@ -81,11 +80,12 @@ describe('Use This Dataset snippets', () => {
     expect(JSON.parse(`{${vega.code}}`).data[0].format).toEqual({ type: 'csv', parse: 'auto' });
   });
 
-  test('files that are not tables give their URL to Altair and JavaScript', () => {
-    const s = Object.fromEntries(useSnippets(ds('gimp')).map((x) => [x.name, x.code]));
+  test.each(['gimp', 'ffox', 'icon_7zip'])('%s gives its image URL directly to JavaScript', (name) => {
+    const d = ds(name);
+    const s = Object.fromEntries(useSnippets(d).map((x) => [x.name, x.code]));
     expect(Object.keys(s)).toEqual(['Altair', 'JavaScript']);
-    expect(s.JavaScript).toContain("data['gimp.png'].url");
-    expect(s.Altair).toContain('url = data.gimp.url');
+    expect(s.JavaScript).toBe(`const url = ${JSON.stringify(d.url)};`);
+    expect(s.Altair).toContain(`url = data.${name}.url`);
   });
 
   test('TopoJSON names its object for Vega-Lite and Vega', () => {
@@ -97,10 +97,11 @@ describe('Use This Dataset snippets', () => {
   });
 
   test('files not yet on npm skip the npm and Altair loaders', () => {
-    const unreleased = catalog.datasets.filter((d) => !isReleased(d));
-    expect(unreleased.length).toBeGreaterThan(0);
-    for (const d of unreleased) expect(snippetNames(d.name)).not.toContain('JavaScript');
-    for (const d of unreleased) expect(snippetNames(d.name)).not.toContain('Altair');
+    const unreleased = { ...ds('cars'), url: 'https://vega.github.io/vega-datasets/data/cars.json' };
+    expect(isReleased(unreleased)).toBe(false);
+    const names = useSnippets(unreleased).map((s) => s.name);
+    expect(names).not.toContain('JavaScript');
+    expect(names).not.toContain('Altair');
   });
 });
 
@@ -302,7 +303,7 @@ test('link text is the file name, or the host', () => {
 describe('overviews drawn when the site is built', () => {
   test('tables over 50,000 rows open on a density overview; maps of over 1,000 shapes or points on a picture', () => {
     expect(catalog.datasets.filter(hasDensity).map((d) => d.name)).toEqual(['flights_200k_json']);
-    expect(catalog.datasets.filter(hasMapPreview).map((d) => d.name).sort()).toEqual(['airports', 'earthquakes', 'us_10m', 'windvectors', 'zipcodes']);
+    expect(catalog.datasets.filter(hasMapPreview).map((d) => d.name).sort()).toEqual(['airports', 'bird_migration', 'earthquakes', 'us_10m', 'windvectors', 'zipcodes']);
   });
 
   test('the density overview compiles without warnings, from the Editor spec or from the bins', () => {

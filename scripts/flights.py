@@ -22,7 +22,7 @@ See Also
 
 from __future__ import annotations
 
-# ruff: noqa: PLC1901
+# ruff: file-ignore[compare-to-empty-string]
 import asyncio
 import datetime as dt
 import io
@@ -349,7 +349,7 @@ class DateRange:
         """Construct from a sequence/mapping defined time period."""
         match dates:
             case (start, end):
-                return cls(start, end)
+                return cls(start, end)  # ty: ignore[invalid-argument-type]
             case {"start": start, "end": end}:
                 return cls(start, end)
             case _:
@@ -362,11 +362,12 @@ class DateRange:
 
     @cached_property
     def file_stems(self) -> Sequence[str]:
-        """Returns the file stems of all sources the input would require."""
+        """File stems of all sources the input would require."""
         date = col("date")
         year, month = (date.dt.year().alias("year"), date.dt.month().alias("month"))
         return tuple(
-            pl.select(self.monthly)
+            pl
+            .select(self.monthly)
             .lazy()
             .select(_file_stem_source(year, month).sort_by(date))
             .collect()
@@ -501,7 +502,8 @@ class Spec:
             Cleaned source data, spanning ``self.range``.
         """
         return (
-            self._transform_temporal(ldf)
+            self
+            ._transform_temporal(ldf)
             .select(self.columns)
             .collect()
             .sample(self.n_rows, seed=self._RANDOM_SEED)
@@ -526,7 +528,9 @@ class Spec:
         kwds = self.write_options
         match self.suffix:
             case ".arrow":
-                df.with_columns(pl.all().shrink_dtype()).write_ipc(fp, **kwds)
+                df.with_columns(
+                    series.shrink_dtype() for series in df.iter_columns()
+                ).write_ipc(fp, **kwds)
             case ".csv":
                 df.write_csv(fp, **kwds)
             case ".json":
@@ -728,14 +732,14 @@ class SourceMap:
         wrap_midnight = times.str.replace("2400", "0000").str.to_time("%H%M")
         datetime = flight_date.dt.combine(dep_time)
         flight_date_corrected = (
-            pl.when(dep_time == pl.time(0, 0, 0, 0))
+            pl
+            .when(dep_time == pl.time(0, 0, 0, 0))
             .then(datetime.dt.offset_by("1d"))
             .otherwise(datetime)
         )
         return (
-            ldf.filter(
-                ~pl.any_horizontal(cancelled, dep_time == "", cs.float().is_null())
-            )
+            ldf
+            .filter(~pl.any_horizontal(cancelled, dep_time == "", cs.float().is_null()))
             .with_columns(wrap_midnight, cs.float().cast(int))
             .select(
                 flight_date_corrected.alias("date"),
@@ -852,9 +856,8 @@ class Flights:
     def _required_stems(self) -> set[str]:
         date = col("date")
         return set(
-            self.ranges.select(
-                date.dt.year().alias("year"), date.dt.month().alias("month")
-            )
+            self.ranges
+            .select(date.dt.year().alias("year"), date.dt.month().alias("month"))
             .unique()
             .select(_file_stem_source("year", "month"))
             .collect()
@@ -1001,8 +1004,8 @@ def _file_stem_source[T: (str, pl.Expr)](year: T, month: T, /) -> pl.Expr:
 def _without_suffixes[T: (str, Path)](source: T, /) -> T:
     """Ensure all suffixes (not just the last) are removed."""
     if isinstance(source, str):
-        return source.removesuffix("".join(Path(source).suffixes))
-    return Path(str(source).removesuffix("".join(source.suffixes)))
+        return source.removesuffix("".join(Path(source).suffixes))  # ty: ignore[invalid-explicit-return]
+    return Path(str(source).removesuffix("".join(source.suffixes)))  # ty: ignore[invalid-explicit-return]
 
 
 def _get_args(tp: Any, /) -> tuple[Any, ...]:

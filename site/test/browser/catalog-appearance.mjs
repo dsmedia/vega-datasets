@@ -1,10 +1,11 @@
-// Build and serve first. Same PUPPETEER_CORE / CHROME_PATH overrides as the other
-// browser checks. --baseline records the old behavior without parity assertions.
+// Check chart appearance, brushing, tooltips and exports across screen sizes.
+// For prerequisites, see browser.mjs. Run `npm run site:build`, then `npm run site:serve`.
+// Leave the preview running and, in a second terminal in the project folder, run:
+//   node site/test/browser/catalog-appearance.mjs [--output report.json]
+// Add --baseline to record an older build without checking that chart geometry matches.
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { launchBrowser } from './browser.mjs';
 import { parseArgs } from 'node:util';
 import { catalogGeometry } from './catalog-geometry.mjs';
 
@@ -12,9 +13,7 @@ const { values: args } = parseArgs({ options: {
   base: { type: 'string', default: 'http://127.0.0.1:8000/vega-datasets/' },
   output: { type: 'string' }, baseline: { type: 'boolean', default: false },
 } });
-const where = process.env.PUPPETEER_CORE;
-const puppeteer = (await import(where ? pathToFileURL(createRequire(path.join(where, 'index.js')).resolve('puppeteer-core')).href : 'puppeteer-core')).default;
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+const browser = await launchBrowser();
 const results = { base: args.base, chrome: await browser.version(), samples: [], resizing: [] };
 const frames = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 function delta(a, b) {
@@ -45,6 +44,8 @@ const parity = (a, b) => {
 };
 async function interactions(page, keepBrush = false) {
   await page.$eval('[data-chart]', (e) => e.scrollIntoView({ block: 'center' }));
+  // Deliver the scroll event that dismisses tooltips before testing a new hover.
+  await frames(page);
   for (const name of ['cars', 'stocks']) {
     const p = await (await page.$(`.chart-live .mark-symbol path[aria-label^="${name}:"]`)).boundingBox();
     await page.mouse.move(p.x + p.width / 2, p.y + p.height / 2);
@@ -200,6 +201,11 @@ try {
         await phone.waitForSelector('.chart-live:not(.pending) svg.marks');
         await phone.$eval('[data-chart]', (e) => e.scrollIntoView({ block: 'center' }));
       }
+      await frames(phone);
+      await phone.evaluate(() => {
+        window.__swipeEnded = false;
+        document.addEventListener('scrollend', () => { window.__swipeEnded = true; }, { once: true });
+      });
       const chart = await (await phone.$('[data-chart]')).boundingBox();
       const y = await phone.evaluate(() => scrollY);
       const cdp = await phone.createCDPSession();
@@ -208,6 +214,10 @@ try {
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await phone.waitForFunction((y) => scrollY > y + 30, {}, y);
       assert.equal(await phone.$('#vg-tooltip-element.visible'), null);
+      // A tap during inertial scrolling stops the scroll rather than following a link.
+      await phone.waitForFunction(() => window.__swipeEnded);
+      await phone.$eval('[data-chart]', (e) => e.scrollIntoView({ block: 'center' }));
+      await frames(phone);
       const prefix = live ? '.chart-live' : '.chart-static';
       const point = (await phone.$$(`${prefix} .mark-symbol path[aria-label^="cars:"]`));
       const visible = (await Promise.all(point.map(async (p) => ({ p, box: await p.boundingBox() })))).find((p) => p.box?.width > 0).p;

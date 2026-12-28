@@ -425,8 +425,3 @@ function starterRule(d: Dataset): Spec | null {
 export function editorUrl(spec: Spec): string {
   return EDITOR + LZString.compressToEncodedURIComponent(JSON.stringify(spec, null, 2));
 }
-
-export function starterEditorUrl(d: Dataset): string | null {
-  const spec = starterSpec(d);
-  return spec ? editorUrl(spec) : null;
-}

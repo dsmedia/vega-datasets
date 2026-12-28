@@ -416,7 +416,8 @@ class HabitatDataProcessor:
         CountyDataFrame: A dataset of conterminous US county boundaries
         """
         return (
-            self._load_raw_county_data()
+            self
+            ._load_raw_county_data()
             .pipe(self._prepare_county_data)
             .pipe(self._filter_to_conterminous_us)
             .pipe(self._finalize_county_data)
@@ -456,14 +457,14 @@ class HabitatDataProcessor:
     def _prepare_county_data(self, gdf: CountyDataFrame) -> CountyDataFrame:
         """Prepares county data by setting CRS and reformatting identifiers."""
         # Make sure the map has the correct coordinate system
-        gdf = gdf.set_crs(epsg=4326, allow_override=True)
+        gdf = gdf.set_crs(epsg=4326, allow_override=True)  # ty: ignore[invalid-assignment]
         if gdf.crs is None or gdf.crs.to_epsg() != 4326:
             msg = "County map must use standard global coordinates (EPSG:4326)."
             raise ValueError(msg)
 
         # Rename the county identifier column to 'county_id' for consistency
         if "id" in gdf.columns:
-            gdf = gdf.rename(columns={"id": "county_id"})
+            gdf = gdf.rename(columns={"id": "county_id"})  # ty: ignore[invalid-assignment]
         else:
             logger.error(
                 "County ID column not found. Available columns: %s",

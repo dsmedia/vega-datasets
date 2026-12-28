@@ -8,7 +8,7 @@ import { Catalog, type CatalogFile, type Dataset, type Example, type Gallery, GA
 export const FORMAT_GROUPS = ["JSON", "CSV", "TopoJSON", "Other"] as const;
 export type FormatGroup = (typeof FORMAT_GROUPS)[number];
 
-/** tableau10 slots (the --chart-* tokens) that keep the four groups apart for every reader. */
+/** tableau10 colors that keep the four format groups distinct. */
 export const FORMAT_COLORS: Record<FormatGroup, string> = {
   JSON: "#54a24b",
   CSV: "#b279a2",

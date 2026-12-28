@@ -1,4 +1,4 @@
-// Edge cases of the metadata rendering, each once a bug (Codex review, round 1): category
+// Edge cases of the metadata rendering, covering category
 // values that are also JavaScript property names, missing-value markers in charts, range
 // bounds that must not leak into bars or other measures, date ranges, integer categories,
 // the constraints the fields table lists, its missing-values footer, and literal titles.
@@ -208,8 +208,6 @@ test('bars with only a positive minimum documented encode as if undescribed', ()
   expect(starterSpec(table([nominal('c', ['a', 'b']), quant(46, 230, { name: 'hp', constraints: { minimum: 40 } })]))).toEqual(plain);
 });
 
-// Codex review, round 2.
-
 describe('rounded profile extremes', () => {
   // The builder rounds min and max to four significant figures: 100.01–100.04 profiles as 100–100.
   const near = quant(100, 100, { constraints: { minimum: 0, maximum: 100 } });
@@ -258,7 +256,7 @@ test('a date field’s markers leave the time series even though the dates are p
   }
 });
 
-describe('integer categories, round 2', () => {
+describe('integer categories', () => {
   const grade: Field = {
     name: 'grade', type: 'integer', description: null, categoriesOrdered: true,
     categories: [{ value: 3, label: 'High' }, { value: 1, label: 'Low' }, { value: 2, label: 'Mid' }],
@@ -313,8 +311,6 @@ describe('date bounds follow the field’s format and the profile’s UTC wall c
     expect(fieldNotes(f)).toEqual(['Documented minimum 01 February 2020']);
   });
 });
-
-// Codex review, round 3.
 
 test('a date field’s markers match its text before parsing: the same instant written otherwise stays', async () => {
   const when: Field = {
